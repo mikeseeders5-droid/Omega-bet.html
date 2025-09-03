@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en" id="app">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ω-Bet v5.0 – Sports Betting Intelligence</title>
+  <meta name="theme-color" content="#0af" />
+  <meta name="description" content="AI-powered sports betting dashboard with live odds, edge detection, and backtesting." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="Ω-Bet" />
+  <link rel="manifest" href="#manifest">
+  <link rel="icon" href="image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --fg: #eee;
+      --acc: #0af;
+      --warn: #ffa500;
+      --err: #ff4757;
+      --card: #1a1a1a;
+      --font: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--fg);
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #000;
+      padding: 0.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      font-size: 0.9rem;
+      border-bottom: 1px solid #333;
+    }
+    button {
+      background: var(--acc);
+      color: #000;
+      border: none;
+      padding: 0.4rem 0.8rem;
+      border-radius: 4px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    input, select {
+      background: #222;
+      color: var(--fg);
+      border: 1px solid #333;
+      border-radius: 4px;
+      padding: 0.3rem 0.4rem;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.8rem;
+    }
+    .controls {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8em;
+    }
+    th, td {
+      border: 1px solid #333;
+      padding: 0.3rem;
+      text-align: center;
+    }
+    th {
+      background: #000;
+      position: sticky;
+      top: 64px;
+      z-index: 10;
+      cursor: pointer;
+      user-select: none;
+    }
+    th:hover {
+      background: #222;
+    }
+    .pass { color: var(--acc); }
+    .fail { color: var(--err); }
+    .push { color: var(--warn); }
+    .positive { color: var(--acc); }
+    .negative { color: var(--err); }
+    .card {
+      background: var(--card);
+      border-radius: 8px;
+      padding: 0;
+      margin: 0.5rem;
+      overflow: hidden;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      border: 1px solid #333;
+      transition: all 0.3s ease;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 0.75rem;
+      background: #151515;
+      font-size: 0.9em;
+      border-bottom: 1px solid #333;
+      cursor: pointer;
+    }
+    .card-header .tooltip {
+      margin-left: auto;
+    }
+    .tooltip {
+      position: relative;
+      cursor: help;
+    }
+    .tooltip .tt {
+      visibility: hidden;
+      position: absolute;
+      bottom: 130%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #000;
+      color: #fff;
+      padding: 0.3rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.7em;
+      white-space: nowrap;
+      z-index: 200;
+      box-shadow: 0 0 10px rgba(0,0,0,0.7);
+    }
+    .tooltip:hover .tt {
+      visibility: visible;
+    }
+    .collapse-btn {
+      background: none;
+      border: 1px solid #555;
+      color: #ddd;
+      width: 18px;
+      height: 18px;
+      font-size: 0.8em;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .card-body {
+      padding: 0.75rem;
+    }
+    .card[data-collapsed="true"] .card-body {
+      display: none;
+    }
+    .table-container {
+      max-height: 300px;
+      overflow-y: auto;
+      border-radius: 6px;
+      border: 1px solid #333;
+    }
+    canvas {
+      height: 200px;
+      background: #111;
+      border-radius: 6px;
+      margin: 0.5rem 0;
+    }
+    #log {
+      max-height: 180px;
+      overflow-y: auto;
+      background: #000;
+      padding: 0.5rem;
+      font-size: 0.7em;
+      font-family: monospace;
+      white-space: pre-wrap;
+    }
+    #status:after {
+      content: ' ';
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      background: #0af;
+      border-radius: 50%;
+      margin-left: 0.5rem;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.4; }
+      100% { opacity: 1; }
+    }
+    @media (max-width: 600px) {
+      th, td { padding: 0.2rem; font-size: 0.7em; }
+      header { font-size: 0.8rem; }
+      .controls { gap: 0.3rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="controls">
+    <label>🔑 Key<input id="key" type="password" placeholder="your-odds-api-key"></label>
+    <label>🏈 Sport<select id="sport">
+      <option value="americanfootball_nfl">NFL</option>
+      <option value="basketball_nba">NBA</option>
+      <option value="soccer_epl">Premier League</option>
+      <option value="baseball_mlb">MLB</option>
+      <option value="icehockey_nhl">NHL</option>
+    </select></label>
+    <label>💰 BR $<input id="br" type="number" value="1000" min="1"></label>
+    <label>🧮 Kelly<input id="kcap" type="number" value=".25" min=".05" max="1" step=".05"></label>
+    <label>⚡ Min Edge<input id="mprob" type="number" value=".52" min=".5" max=".7" step=".01"></label>
+    <label>🔍 Filter<select id="filter">
+      <option value="all">All</option>
+      <option value="upcoming">Upcoming</option>
+      <option value="live">Live</option>
+      <option value="value">Value (>2%)</option>
+      <option value="arb">Arbitrage</option>
+    </select></label>
+  </div>
+  <div>
+    <button id="btnRefresh">🔄 <span id="refreshText">Refresh</span></button>
+    <button id="btnExport">📊 CSV</button>
+    <button id="btnClear">🗑️ Clear</button>
+    <button id="btnInstall" class="install-btn">📲 Install</button>
+  </div>
+  <span id="status">Ready</span>
+</header>
+
+<!-- Heatmap -->
+<div class="card" data-collapsed="false">
+  <div class="card-header">
+    <b>📊 Edge Heatmap</b>
+    <span class="tooltip">ⓘ<span class="tt">Size = Stake | X = Time | Y = Edge | Green = +EV</span></span>
+    <button class="collapse-btn">−</button>
+  </div>
+  <div class="card-body">
+    <canvas id="heatmap"></canvas>
+  </div>
+</div>
+
+<!-- Live Bets -->
+<div class="card" data-collapsed="false">
+  <div class="card-header">
+    <b>⚡ Live Bets</b>
+    <button class="collapse-btn">−</button>
+  </div>
+  <div class="card-body">
+    <div class="table-container">
+      <table id="tbl">
+        <thead>
+          <tr>
+            <th data-sort="game">Game ▼</th>
+            <th data-sort="market">Market</th>
+            <th data-sort="pick">Pick</th>
+            <th data-sort="prob">Prob</th>
+            <th data-sort="line">Line</th>
+            <th data-sort="stake">Stake</th>
+            <th data-sort="result">Result</th>
+            <th data-sort="pl">P/L</th>
+            <th data-sort="edge">Edge</th>
+            <th data-sort="arb">Arb / Hold</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Backtest Engine -->
+<div class="card" data-collapsed="false">
+  <div class="card-header">
+    <b>📈 Backtest Engine</b>
+    <button class="collapse-btn">−</button>
+  </div>
+  <div class="card-body">
+    <div class="controls">
+      <label>Year:
+        <select id="backtestSeason">
+          <option value="2021">2021</option>
+          <option value="2022">2022</option>
+          <option value="2023" selected>2023</option>
+        </select>
+      </label>
+      <label>Kelly:
+        <select id="backtestKelly">
+          <option value="0.1">10%</option>
+          <option value="0.25" selected>25%</option>
+          <option value="0.5">50%</option>
+          <option value="1.0">100%</option>
+        </select>
+      </label>
+      <button id="btnBacktest">▶️ Run</button>
+    </div>
+    <div id="backtestResults">Backtest results will appear here.</div>
+    <canvas id="equityChart"></canvas>
+  </div>
+</div>
+
+<!-- Log -->
+<div class="card" data-collapsed="true">
+  <div class="card-header">
+    <b>📋 Log</b>
+    <button class="collapse-btn">+</button>
+  </div>
+  <div class="card-body">
+    <pre id="log">Ω-Bet v5.0 loaded. Enter your API key and click Refresh.</pre>
+  </div>
+</div>
+
+<!-- PWA Manifest -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Ω-Bet",
+  "short_name": "Ω-Bet",
+  "description": "AI-powered sports betting analytics with live edge detection and backtesting",
+  "url": "."
+}
+</script>
+
+<script>
+/* ========= PWA INSTALL PROMPT ========= */
+let installPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  $('#btnInstall').style.display = 'inline-block';
+});
+$('#btnInstall')?.addEventListener('click', async () => {
+  if (installPrompt) {
+    installPrompt.prompt();
+    const result = await installPrompt.userChoice;
+    log('Install:', result.outcome);
+    installPrompt = null;
+    $('#btnInstall').style.display = 'none';
+  }
+});
+
+/* ========= UTILS ========= */
+const $ = q => document.querySelector(q);
+const $$ = q => document.querySelectorAll(q);
+const log = (...a) => {
+  const entry = `[${new Date().toLocaleTimeString()}] ${a.join(' ')}`;
+  $('#log').textContent = entry + '\n' + $('#log').textContent;
+};
+const fmt = (n, d = 2) => (n || 0).toFixed(d);
+
+/* ========= CONFIG ========= */
+const CONFIG = {
+  oddsKey: localStorage.getItem('omega_key') || '',
+  bankroll: 1000,
+  kellyCap: 0.25,
+  minProb: 0.52,
+  filter: 'all',
+  sport: 'americanfootball_nfl',
+  urls: {
+    odds: (key, sport) => `https://api.the-odds-api.com/v4/sports/${sport}/odds?regions=us&markets=h2h,spreads,totals&oddsFormat=american&apiKey=${key}`,
+    scores: (key, sport) => `https://api.the-odds-api.com/v4/sports/${sport}/scores?daysFrom=3&apiKey=${key}`
+  },
+  sportNames: {
+    'americanfootball_nfl': 'NFL',
+    'basketball_nba': 'NBA',
+    'soccer_epl': 'Premier League',
+    'baseball_mlb': 'MLB',
+    'icehockey_nhl': 'NHL'
+  }
+};
+
+/* ========= CACHE ========= */
+const cache = new Map();
+function loadCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem('omega_cache') || '[]');
+    const now = Date.now();
+    c.forEach(([k, { data, ts }]) => {
+      if (now - ts < 300000) cache.set(k, { data, ts });
+    });
+    log('✅ Cache loaded:', cache.size, 'items');
+  } catch (e) {
+    log('❌ Cache load failed:', e.message);
+  }
+}
+function saveCache() {
+  try {
+    const data = [...cache];
+    localStorage.setItem('omega_cache', JSON.stringify(data));
+  } catch (e) {
+    log('❌ Cache save failed:', e.message);
+  }
+}
+loadCache();
+
+/* ========= FETCH WITH CACHE ========= */
+async function fetchJSON(url, ttl = 120000) {
+  const now = Date.now();
+  if (cache.has(url) && now - cache.get(url).ts < ttl) {
+    log('🔁 Cache:', url.split('?')[0].split('/').pop());
+    return cache.get(url).data;
+  }
+  log('📡 Fetching:', url.split('?')[0].split('/').pop());
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+    const data = await res.json();
+    cache.set(url, { data, ts: now });
+    saveCache();
+    return data;
+  } catch (err) {
+    log('❌ Failed:', err.message);
+    throw err;
+  }
+}
+
+/* ========= CONVERSIONS ========= */
+const us2dec = o => o >= 0 ? (o / 100 + 1) : (1 + 100 / Math.abs(o));
+const kelly = (p, odds, cap) => {
+  if (odds <= 1) return 0;
+  const b = odds - 1;
+  const f = (p * b - (1 - p)) / b;
+  return Math.max(0, Math.min(f, cap));
+};
+
+/* ========= ELO MODEL ========= */
+let ELO = {
+  "Kansas City Chiefs": 1700, "San Francisco 49ers": 1680, "Baltimore Ravens": 1670,
+  "Detroit Lions": 1630, "Buffalo Bills": 1620, "Philadelphia Eagles": 1610,
+  "Dallas Cowboys": 1600, "Cincinnati Bengals": 1590, "Green Bay Packers": 1580,
+  "Miami Dolphins": 1570, "New York Jets": 1560, "Houston Texans": 1550,
+  "Cleveland Browns": 1540, "Los Angeles Rams": 1530, "Jacksonville Jaguars": 1520,
+  "Seattle Seahawks": 1510, "Pittsburgh Steelers": 1500, "Indianapolis Colts": 1490,
+  "Atlanta Falcons": 1480, "Tampa Bay Buccaneers": 1470, "Los Angeles Chargers": 1460,
+  "Minnesota Vikings": 1450, "Chicago Bears": 1440, "Denver Broncos": 1430,
+  "New Orleans Saints": 1420, "New York Giants": 1410, "Las Vegas Raiders": 1400,
+  "Tennessee Titans": 1390, "Arizona Cardinals": 1380, "New England Patriots": 1370,
+  "Washington Commanders": 1360, "Carolina Panthers": 1350
+};
+
+function updateElo(winner, loser, margin = 10) {
+  const K = 32;
+  const dr = (ELO[winner] || 1500) - (ELO[loser] || 1500);
+  const we = 1 / (1 + 10 ** (-dr / 400));
+  const change = K * (1 - we) * (margin / 15);
+  ELO[winner] = (ELO[winner] || 1500) + change;
+  ELO[loser] = (ELO[loser] || 1500) - change;
+}
+
+function model(game) {
+  const [away, home] = [game.away_team, game.home_team];
+  const eloDiff = (ELO[home] || 1500) + 65 - (ELO[away] || 1500);
+  let p = 1 / (1 + 10 ** (-eloDiff / 400));
+  return Math.max(0.35, Math.min(0.65, p));
+}
+
+/* ========= ARB & HOLD ========= */
+function arbAndHold(prices) {
+  const inv = prices.map(p => 1 / us2dec(p.price)).reduce((a, b) => a + b, 0);
+  const hold = (inv - 1) * 100;
+  const minPrice = Math.min(...prices.map(p => p.price));
+  const arb = minPrice > 0 ? (1 / inv - 1) * 100 : 0;
+  return { hold: +hold.toFixed(2), arb: +arb.toFixed(2) };
+}
+
+/* ========= PORTFOLIO ========= */
+const portfolio = [];
+
+function render() {
+  const tbody = $('#tbl tbody');
+  tbody.innerHTML = '';
+  const heat = [];
+
+  portfolio.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${r.game}</td>
+      <td>${r.market}</td>
+      <td>${r.pick}</td>
+      <td>${fmt(r.prob * 100)}%</td>
+      <td>${r.line > 0 ? '+' : ''}${r.line}</td>
+      <td>$${fmt(r.stake)}</td>
+      <td class="${r.grade || ''}">${r.result || 'PENDING'}</td>
+      <td class="${r.pl > 0 ? 'positive' : r.pl < 0 ? 'negative' : ''}">
+        ${r.pl !== 0 ? `$${fmt(r.pl)}` : '-'}
+      </td>
+      <td>${fmt(r.edge)}%</td>
+      <td>${r.arb > 0 ? `<b class="pass">Arb ${fmt(r.arb)}%</b>` : r.hold > 0 ? `<span class="warn">Hold ${fmt(r.hold)}%</span>` : ''}</td>
+    `;
+    tbody.appendChild(tr);
+    heat.push({ x: (r.kickoff - Date.now()) / 3600000, y: r.edge, size: r.stake });
+  });
+
+  drawHeat(heat);
+  $('#status').textContent = `✅ ${portfolio.length} bets | ${CONFIG.sportNames[CONFIG.sport]}`;
+}
+
+function drawHeat(data) {
+  const c = $('#heatmap');
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+  if (!data.length) return;
+
+  const maxX = 168, minX = -24;
+  const maxSize = Math.max(...data.map(d => d.size), 1);
+
+  data.forEach(d => {
+    const x = ((d.x - minX) / (maxX - minX)) * c.width;
+    const y = c.height - ((d.y + 10) / 30) * c.height;
+    const r = Math.max(3, (d.size / maxSize) * 20);
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = d.y > 0 ? '#0af' : '#ff4757';
+    ctx.globalAlpha = 0.7;
+    ctx.fill();
+  });
+}
+
+/* ========= REFRESH ========= */
+async function refresh() {
+  $('#status').textContent = 'Loading...';
+  const key = $('#key').value.trim() || CONFIG.oddsKey;
+  if (!key) {
+    alert('🔑 API key required! Get one at https://the-odds-api.com/');
+    return;
+  }
+
+  // Save
+  localStorage.setItem('omega_key', key);
+  CONFIG.oddsKey = key;
+  CONFIG.bankroll = parseFloat($('#br').value) || 1000;
+  CONFIG.kellyCap = parseFloat($('#kcap').value) || 0.25;
+  CONFIG.minProb = parseFloat($('#mprob').value) || 0.52;
+  CONFIG.filter = $('#filter').value;
+  CONFIG.sport = $('#sport').value;
+
+  try {
+    const [odds, scores] = await Promise.all([
+      fetchJSON(CONFIG.urls.odds(key, CONFIG.sport)),
+      fetchJSON(CONFIG.urls.scores(key, CONFIG.sport))
+    ]);
+
+    portfolio.length = 0;
+
+    for (const game of odds) {
+      const score = scores.find(s => s.id === game.id);
+      const completed = !!score?.completed;
+      const isLive = !completed && !!score?.scores;
+      const kickoff = new Date(game.commence_time).getTime();
+      const gameKey = `${game.away_team} @ ${game.home_team}`;
+      const modeledProb = model(game);
+
+      for (const bookmaker of game.bookmakers) {
+        for (const market of bookmaker.markets) {
+          for (const outcome of market.outcomes) {
+            const pick = outcome.name;
+            const line = parseInt(outcome.price, 10);
+            const decimalOdds = us2dec(line);
+            const impliedProb = 1 / decimalOdds;
+            const edge = (modeledProb - impliedProb) * 100;
+            const stake = edge > 2 ? kelly(modeledProb, decimalOdds, CONFIG.kellyCap) * CONFIG.bankroll : 0;
+
+            const allPrices = [];
+            for (const b of game.bookmakers) {
+              const m = b.markets.find(m => m.key === market.key);
+              if (m) {
+                const o = m.outcomes.find(o => o.name === pick);
+                if (o) allPrices.push(o);
+              }
+            }
+            const { arb, hold } = arbAndHold(allPrices);
+
+            let result = 'PENDING', grade = '', pl = 0;
+            if (completed && score?.scores) {
+              const homeScore = parseInt(score.scores.find(s => s.name === game.home_team)?.score || 0);
+              const awayScore = parseInt(score.scores.find(s => s.name === game.away_team)?.score || 0);
+              const homeWin = homeScore > awayScore;
+
+              if (market.key === 'h2h') {
+                if ((pick === game.home_team && homeWin) || (pick === game.away_team && !homeWin)) {
+                  result = 'WIN'; pl = (decimalOdds - 1) * stake; grade = 'pass';
+                  updateElo(pick, pick === game.home_team ? game.away_team : game.home_team, Math.abs(homeScore - awayScore));
+                } else { result = 'LOSS'; pl = -stake; grade = 'fail'; }
+              } else if (market.key === 'spreads') {
+                const teamScore = pick === game.home_team ? homeScore : awayScore;
+                const oppScore = pick === game.home_team ? awayScore : homeScore;
+                const adjusted = teamScore + (outcome.point || 0);
+                if (adjusted > oppScore) { result = 'WIN'; pl = (decimalOdds - 1) * stake; grade = 'pass'; }
+                else { result = 'LOSS'; pl = -stake; grade = 'fail'; }
+              } else if (market.key === 'totals') {
+                const total = homeScore + awayScore;
+                const over = outcome.name.toLowerCase().includes('over');
+                const threshold = parseFloat(outcome.point);
+                if ((over && total > threshold) || (!over && total < threshold)) {
+                  result = 'WIN'; pl = (decimalOdds - 1) * stake; grade = 'pass';
+                } else { result = 'LOSS'; pl = -stake; grade = 'fail'; }
+              }
+            }
+
+            const passesFilter = {
+              all: true,
+              upcoming: !completed && !isLive,
+              live: isLive,
+              value: edge > 2,
+              arb: arb > 0
+            }[CONFIG.filter];
+
+            if (!passesFilter) continue;
+
+            portfolio.push({
+              game: gameKey,
+              market: market.key.toUpperCase(),
+              pick,
+              prob: modeledProb,
+              line,
+              stake,
+              result,
+              pl,
+              edge: +fmt(edge),
+              arb,
+              hold,
+              kickoff,
+              grade
+            });
+          }
+        }
+      }
+    }
+
+    portfolio.sort((a, b) => a.edge - b
